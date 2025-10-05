@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Auth Demo</title>
+<style>
+  :root { --fg:#0f172a; --card:#ffffff; --muted:#6b7280; --bg:#0b0b12; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #beams-bg{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+  .center{position:relative;z-index:10;min-height:100vh;display:grid;place-items:center;padding:24px}
+  .card{width:min(420px,92vw);background:var(--card);border-radius:16px;padding:22px;box-shadow:0 12px 35px rgba(0,0,0,.15);display:grid;gap:12px}
+  h1{margin:0 0 12px;font-size:28px;text-align:center}
+  label{font-size:14px;color:#111827;display:grid;gap:6px}
+  input{width:100%;padding:11px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb}
+  .who{color:var(--muted);text-align:center;margin-bottom:4px}
+  .msg{min-height:20px;color:#4b5563}
+  .sep{text-align:center;color:#9ca3af;margin:4px 0;font-size:12px}
+  .btn{cursor:pointer;padding:12px 14px;border-radius:12px;border:0;background:#e5e7eb;color:#111827;text-align:center;text-decoration:none;display:inline-block}
+  .btn.primary{background:#111827;color:#fff}
+  .btn.subtle{background:#f3f4f6}
+
+  /* ✅ SHINY TEXT — solid white with a glossy sweep overlay */
+  .shiny-text{ position:relative; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .shiny-text::after{
+    content:attr(data-text);
+    position:absolute; inset:0;
+    background:linear-gradient(120deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 60%);
+    background-size:200% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:shine 3.5s linear infinite; pointer-events:none;
+  }
+  @keyframes shine{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+  /* Shiny Button (unchanged) */
+  .shiny-btn{position:relative;overflow:hidden;border:0;border-radius:12px;padding:12px 14px;width:100%;font-weight:600;color:#0b0b12;background:linear-gradient(90deg,#f3f4f6,#e5e7eb);cursor:pointer;box-shadow:0 6px 25px rgba(0,0,0,.12)}
+  .shiny-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.8) 50%,transparent 60%);transform:translateX(-100%);animation:btn-shine 2.4s linear infinite}
+  @keyframes btn-shine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+</style>
+</head>
+<body>
+  <canvas id="beams-bg"></canvas>
+  <main class="center">
+    <div>
+      <!-- data-text lets the overlay render while keeping base text white -->
+      <h1 class="shiny-text" data-text="Welcome">Welcome</h1>
+
+      <div class="card">
+        <div id="who" class="who">Not signed in</div>
+        <label>Username<input id="u" autocomplete="username" placeholder="alice"></label>
+        <label>Password<input id="p" type="password" autocomplete="current-password" placeholder="••••••••"></label>
+        <button class="btn primary" id="loginBtn">Log In</button>
+        <div class="sep">— or —</div>
+        <button class="btn" id="signupBtn">Create account</button>
+        <div class="msg" id="msg"></div>
+        <button class="shiny-btn" id="goProtected">Go to protected page</button>
+        <button class="btn subtle" id="logoutBtn">Log Out</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/three@0.161.0/build/three.min.js"></script>
+  <script>
+  (function () {
+    const canvas = document.getElementById('beams-bg');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 1000); camera.position.set(0,0,35);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+    scene.background = new THREE.Color(0x0b0b12);
+    const dir = new THREE.DirectionalLight(0xffffff,1.05); dir.position.set(5, 8, 10); scene.add(dir);
+    scene.add(new THREE.AmbientLight(0x88aaff, .25));
+    const group = new THREE.Group(); scene.add(group);
+    const N=14,r=9; for(let i=0;i<N;i++){ const geo=new THREE.CylinderGeometry(.15,.15,18,16,1,true);
+      const mat=new THREE.MeshStandardMaterial({ color:0x7dd3fc, metalness:.4, roughness:.2, emissive:0x0aa2ff, emissiveIntensity:.6 });
+      const m=new THREE.Mesh(geo,mat); const a=i/N*Math.PI*2; m.position.set(Math.cos(a)*r,Math.sin(a)*r,0); m.rotation.x=Math.PI/2; m.rotation.z=a; group.add(m);}
+    let t=0; (function anim(){ requestAnimationFrame(anim); t+=.006; group.rotation.z+=.0018; const s=1+Math.sin(t)*.03; group.scale.set(s,s,s); renderer.render(scene,camera); })();
+    addEventListener('resize',()=>{ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); });
+  })();
+  </script>
+  <script>
+  const $ = (id) => document.getElementById(id);
+  async function getMe(){ const r=await fetch('/api/me'); const d=await r.json(); $('who').textContent=d.username?`Signed in as ${d.username}`:'Not signed in'; }
+  async function post(url,body){ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'request failed'); return d; }
+  $('loginBtn').onclick = async () => { $('msg').textContent=''; try{ await post('/api/login',{username:$('u').value.trim(),password:$('p').value}); $('msg').textContent='Logged in!'; await getMe(); }catch(e){ $('msg').textContent=e.message; } };
+  $('signupBtn').onclick = async () => { $('msg').textContent=''; try{ const res = await post('/api/signup',{username:$('u').value.trim(),password:$('p').value}); $('msg').textContent=res.message; }catch(e){ $('msg').textContent=e.message; } };
+  $('logoutBtn').onclick = async () => { $('msg').textContent=''; try{ await post('/api/logout'); $('msg').textContent='Logged out'; await getMe(); }catch(e){ $('msg').textContent=e.message; } };
+  $('goProtected').onclick = () => { window.location.href='/protected'; };
+  getMe();
+  </script>
+</body>
+</html>

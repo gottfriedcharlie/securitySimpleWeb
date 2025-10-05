@@ -1,0 +1,47 @@
+/* Shiny Text (from your snippet, slightly polished) */
+.shiny-text {
+  color: #b5b5da; /* tweak intensity/style here */
+  background: linear-gradient(
+    120deg,
+    rgba(255,255,255,0) 40%,
+    rgba(255,255,255,0.8) 50%,
+    rgba(255,255,255,0) 60%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  display: inline-block;
+  animation: shine 5s linear infinite;
+}
+@keyframes shine {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.shiny-text.disabled { animation: none; }
+
+/* Shiny Button */
+.shiny-btn {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  width: 100%;
+  font-weight: 600;
+  color: #0b0b12;
+  background: linear-gradient(90deg, #f3f4f6, #e5e7eb);
+  cursor: pointer;
+  box-shadow: 0 6px 25px rgba(0,0,0,.12);
+}
+.shiny-btn::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 40%, rgba(255,255,255,.8) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: btn-shine 2.4s linear infinite;
+}
+@keyframes btn-shine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}

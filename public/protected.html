@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Protected</title>
+<style>
+  :root { --fg:#0f172a; --card:#ffffff; --muted:#6b7280; --bg:#0b0b12; }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #beams-bg{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+  .center{position:relative;z-index:10;min-height:100vh;display:grid;place-items:center;padding:24px}
+  .card{width:min(640px,94vw);background:var(--card);border-radius:16px;padding:22px;box-shadow:0 12px 35px rgba(0,0,0,.15);display:grid;gap:12px}
+  h1{margin:0 0 12px;font-size:28px;text-align:center}
+  .pre{background:#0f172a;color:#e5e7eb;padding:14px;border-radius:12px;white-space:pre-wrap}
+  .row{display:flex;gap:10px;justify-content:center}
+  .btn{cursor:pointer;padding:12px 14px;border-radius:12px;border:0;background:#e5e7eb;color:#111827;text-decoration:none}
+
+  /* ✅ SHINY TEXT — solid white base */
+  .shiny-text{ position:relative; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .shiny-text::after{
+    content:attr(data-text);
+    position:absolute; inset:0;
+    background:linear-gradient(120deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 60%);
+    background-size:200% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:shine 3.5s linear infinite; pointer-events:none;
+  }
+  @keyframes shine{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+  /* Shiny Button */
+  .shiny-btn{position:relative;overflow:hidden;border:0;border-radius:12px;padding:12px 14px;font-weight:600;color:#0b0b12;background:linear-gradient(90deg,#f3f4f6,#e5e7eb);cursor:pointer;box-shadow:0 6px 25px rgba(0,0,0,.12)}
+  .shiny-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.8) 50%,transparent 60%);transform:translateX(-100%);animation:btn-shine 2.4s linear infinite}
+  @keyframes btn-shine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+</style>
+</head>
+<body>
+  <canvas id="beams-bg"></canvas>
+  <main class="center">
+    <div>
+      <h1 class="shiny-text" data-text="Members-only 🔒">Members-only 🔒</h1>
+      <div class="card">
+        <pre id="out" class="pre">Loading…</pre>
+        <div class="row">
+          <a class="btn" href="/">← Back</a>
+          <a class="shiny-btn" href="/protected">Refresh</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/three@0.161.0/build/three.min.js"></script>
+  <script>
+  (function () {
+    const canvas = document.getElementById('beams-bg');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 1000); camera.position.set(0,0,35);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth, innerHeight);
+    scene.background = new THREE.Color(0x0b0b12);
+    scene.add(new THREE.DirectionalLight(0xffffff,1.05)); scene.add(new THREE.AmbientLight(0x88aaff,.25));
+    const g=new THREE.Group(); scene.add(g); const N=14,r=9;
+    for(let i=0;i<N;i++){ const geo=new THREE.CylinderGeometry(.15,.15,18,16,1,true);
+      const mat=new THREE.MeshStandardMaterial({color:0x7dd3fc,metalness:.4,roughness:.2,emissive:0x0aa2ff,emissiveIntensity:.6});
+      const m=new THREE.Mesh(geo,mat); const a=i/N*Math.PI*2; m.position.set(Math.cos(a)*r,Math.sin(a)*r,0); m.rotation.x=Math.PI/2; m.rotation.z=a; g.add(m);}
+    let t=0; (function anim(){ requestAnimationFrame(anim); t+=.006; g.rotation.z+=.0018; const s=1+Math.sin(t)*.03; g.scale.set(s,s,s); renderer.render(scene,camera); })();
+    addEventListener('resize',()=>{ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); });
+  })();
+  </script>
+  <script>
+    fetch('/api/secret').then(r=>{
+      if(r.status===401){ document.getElementById('out').textContent='Not logged in — go back and sign in.'; return null; }
+      return r.json();
+    }).then(d=>{ if(d) document.getElementById('out').textContent = JSON.stringify(d, null, 2); });
+  </script>
+</body>
+</html>
